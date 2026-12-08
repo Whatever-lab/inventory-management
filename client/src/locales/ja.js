@@ -6,6 +6,7 @@ export default {
     orders: '注文',
     finance: '財務',
     demandForecast: '需要予測',
+    restocking: '補充発注',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -106,6 +107,8 @@ export default {
     title: '注文',
     description: '顧客注文の表示と管理',
     allOrders: 'すべての注文',
+    submittedOrders: '発注済み補充注文',
+    noSubmittedOrders: '発注済みの補充注文はまだありません。',
     totalOrders: '総注文数',
     totalRevenue: '総収益',
     avgOrderValue: '平均注文額',
@@ -125,8 +128,38 @@ export default {
       totalValue: '合計金額',
       status: 'ステータス',
       expectedDelivery: '予定配達日',
-      actualDelivery: '実際の配達日'
+      actualDelivery: '実際の配達日',
+      submittedAt: '発注日',
+      leadTime: 'リードタイム（日）'
     }
+  },
+
+  // Restocking
+  restocking: {
+    title: '補充発注',
+    subtitle: '予算を設定すると、優先順位に基づく補充推奨が表示されます',
+    budget: '予算',
+    allocated: '配分額',
+    remaining: '残額',
+    recommendedItems: '推奨品目',
+    table: {
+      sku: 'SKU',
+      itemName: '品目名',
+      trend: 'トレンド',
+      forecastedDemand: '予測需要',
+      currentStock: '現在の在庫',
+      quantity: '発注数量',
+      unitCost: '単価',
+      lineTotal: '小計',
+      leadTime: 'リードタイム（日）'
+    },
+    placeOrder: '発注する',
+    placing: '発注中...',
+    success: '注文 {orderNumber} を発注しました。リードタイム: {days}日',
+    orderFailed: '発注に失敗しました',
+    empty: '現在の予算で購入できる品目はありません。予算を増やすと推奨が表示されます。',
+    loading: '予測を読み込み中...',
+    error: '予測の読み込みに失敗しました'
   },
 
   // Finance/Spending
@@ -302,6 +335,33 @@ export default {
     dueDate: '期限',
     addTask: 'タスクを追加',
     noTasks: 'タスクがありません。上記からタスクを追加してください！'
+  },
+
+  // Purchase Order Modal
+  purchaseOrder: {
+    createTitle: '発注書を作成',
+    viewTitle: '発注書の詳細',
+    sku: 'SKU',
+    shortage: '不足数',
+    units: '個',
+    supplierName: '仕入先名',
+    supplierPlaceholder: '仕入先名を入力...',
+    quantity: '数量',
+    unitCost: '単価 (USD)',
+    expectedDelivery: '納品予定日',
+    notes: '備考 (任意)',
+    notesPlaceholder: '仕入先への備考を入力...',
+    total: '合計金額',
+    submit: '発注書を作成',
+    submitting: '作成中...',
+    loading: '発注書を読み込み中...',
+    poId: '発注書ID',
+    status: 'ステータス',
+    createdDate: '作成日',
+    noNotes: 'なし',
+    errorRequired: '必須項目をすべて正しく入力してください。',
+    errorCreate: '発注書の作成に失敗しました。',
+    errorLoad: '発注書の読み込みに失敗しました。'
   },
 
   // Language
