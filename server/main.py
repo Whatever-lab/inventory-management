@@ -15,6 +15,9 @@ QUARTER_MAP = {
     'Q4-2025': ['2025-10', '2025-11', '2025-12']
 }
 
+# Order statuses that count as recognised revenue on the dashboard KPI
+REVENUE_STATUSES = ("Delivered", "Shipped")
+
 def filter_by_month(items: list, month: Optional[str]) -> list:
     """Filter items by month/quarter based on order_date field"""
     if not month or month == 'all':
@@ -279,7 +282,13 @@ def get_dashboard_summary(
         "low_stock_items": low_stock_items,
         "pending_orders": pending_orders,
         "total_backlog_items": total_backlog_items,
-        "total_orders_value": sum(order["total_value"] for order in filtered_orders)
+        # Revenue KPI counts only orders that have shipped or been delivered.
+        # Processing/Backordered orders are booked but not yet fulfilled, so including
+        # them overstated revenue YTD (~$31.2M vs ~$24.3M on the demo data).
+        "total_orders_value": sum(
+            order["total_value"] for order in filtered_orders
+            if order["status"] in REVENUE_STATUSES
+        )
     }
 
 @app.get("/api/spending/summary")
@@ -378,6 +387,97 @@ def get_monthly_trends():
     result = list(months.values())
     result.sort(key=lambda x: x['month'])
     return result
+
+# --- Tasks (in-memory, reset on restart) ---
+# The client (api.js getTasks/createTask/deleteTask/toggleTask) already calls these
+# routes; they were never implemented, which caused the /api/tasks 404 on every page load.
+tasks_store: list = []
+
+class Task(BaseModel):
+    id: str
+    title: str
+    priority: str
+    dueDate: str  # camelCase to match the client's task shape (TasksModal / useAuth mock tasks)
+    status: str
+
+class CreateTaskRequest(BaseModel):
+    title: str
+    priority: str = "medium"
+    dueDate: str
+
+@app.get("/api/tasks", response_model=List[Task])
+def get_tasks():
+    """Get API-created tasks, newest first (mock tasks live in the client's useAuth)"""
+    return list(reversed(tasks_store))
+
+@app.post("/api/tasks", response_model=Task, status_code=201)
+def create_task(request: CreateTaskRequest):
+    """Create a task"""
+    if not request.title.strip():
+        raise HTTPException(status_code=400, detail="Task title is required")
+    # String ids ("task-N") cannot collide with the client's numeric mock-task ids,
+    # which App.vue uses to decide whether a task is local or server-backed.
+    task = {
+        "id": f"task-{len(tasks_store) + 1}",
+        "title": request.title.strip(),
+        "priority": request.priority,
+        "dueDate": request.dueDate,
+        "status": "pending",
+    }
+    tasks_store.append(task)
+    return task
+
+@app.patch("/api/tasks/{task_id}", response_model=Task)
+def toggle_task(task_id: str):
+    """Toggle a task between pending and completed"""
+    task = next((t for t in tasks_store if t["id"] == task_id), None)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    task["status"] = "completed" if task["status"] == "pending" else "pending"
+    return task
+
+@app.delete("/api/tasks/{task_id}")
+def delete_task(task_id: str):
+    """Delete a task"""
+    index = next((i for i, t in enumerate(tasks_store) if t["id"] == task_id), None)
+    if index is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    tasks_store.pop(index)
+    return {"message": "Task deleted"}
+
+# --- Purchase orders ---
+# api.js createPurchaseOrder/getPurchaseOrderByBacklogItem call these routes, and the
+# PurchaseOrder models and purchase_orders data already existed, but no routes did.
+@app.post("/api/purchase-orders", response_model=PurchaseOrder, status_code=201)
+def create_purchase_order(request: CreatePurchaseOrderRequest):
+    """Create a purchase order for a backlog item"""
+    if not any(b["id"] == request.backlog_item_id for b in backlog_items):
+        raise HTTPException(status_code=404, detail="Backlog item not found")
+    if any(po["backlog_item_id"] == request.backlog_item_id for po in purchase_orders):
+        raise HTTPException(status_code=400, detail="Purchase order already exists for this backlog item")
+    if request.quantity <= 0 or request.unit_cost < 0:
+        raise HTTPException(status_code=400, detail="Invalid quantity or unit cost")
+    po = {
+        "id": str(len(purchase_orders) + 1),
+        "backlog_item_id": request.backlog_item_id,
+        "supplier_name": request.supplier_name,
+        "quantity": request.quantity,
+        "unit_cost": request.unit_cost,
+        "expected_delivery_date": request.expected_delivery_date,
+        "status": "pending",
+        "created_date": datetime.now().isoformat(timespec="seconds"),
+        "notes": request.notes,
+    }
+    purchase_orders.append(po)
+    return po
+
+@app.get("/api/purchase-orders/{backlog_item_id}", response_model=PurchaseOrder)
+def get_purchase_order_by_backlog_item(backlog_item_id: str):
+    """Get the purchase order for a backlog item"""
+    po = next((p for p in purchase_orders if p["backlog_item_id"] == backlog_item_id), None)
+    if po is None:
+        raise HTTPException(status_code=404, detail="Purchase order not found")
+    return po
 
 if __name__ == "__main__":
     import uvicorn

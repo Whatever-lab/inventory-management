@@ -49,6 +49,21 @@ class TestDashboardEndpoints:
         assert data["total_backlog_items"] >= 0
         assert data["total_orders_value"] >= 0
 
+    def test_dashboard_revenue_excludes_unfulfilled_orders(self, client):
+        """Test that revenue counts only Delivered and Shipped orders."""
+        orders = client.get("/api/orders").json()
+        expected = sum(
+            o["total_value"] for o in orders if o["status"] in ("Delivered", "Shipped")
+        )
+
+        data = client.get("/api/dashboard/summary").json()
+        assert abs(data["total_orders_value"] - expected) < 0.01
+
+    def test_dashboard_revenue_zero_for_unfulfilled_status(self, client):
+        """Test that filtering to an unfulfilled status yields no revenue."""
+        data = client.get("/api/dashboard/summary?status=Backordered").json()
+        assert data["total_orders_value"] == 0
+
     def test_dashboard_summary_with_warehouse_filter(self, client):
         """Test dashboard summary with warehouse filter."""
         response = client.get("/api/dashboard/summary?warehouse=San Francisco")

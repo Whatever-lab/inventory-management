@@ -337,6 +337,33 @@ export default {
     noTasks: 'No tasks yet. Add your first task above!'
   },
 
+  // Purchase Order Modal
+  purchaseOrder: {
+    createTitle: 'Create Purchase Order',
+    viewTitle: 'Purchase Order Details',
+    sku: 'SKU',
+    shortage: 'Shortage',
+    units: 'units',
+    supplierName: 'Supplier Name',
+    supplierPlaceholder: 'Enter supplier name...',
+    quantity: 'Quantity',
+    unitCost: 'Unit Cost (USD)',
+    expectedDelivery: 'Expected Delivery Date',
+    notes: 'Notes (optional)',
+    notesPlaceholder: 'Add any notes for the supplier...',
+    total: 'Total Cost',
+    submit: 'Create PO',
+    submitting: 'Creating...',
+    loading: 'Loading purchase order...',
+    poId: 'PO ID',
+    status: 'Status',
+    createdDate: 'Created Date',
+    noNotes: 'None',
+    errorRequired: 'Please fill in all required fields with valid values.',
+    errorCreate: 'Failed to create purchase order.',
+    errorLoad: 'Failed to load purchase order.'
+  },
+
   // Language
   language: {
     english: 'English',
